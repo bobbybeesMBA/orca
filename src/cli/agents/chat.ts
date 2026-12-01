@@ -3,6 +3,7 @@ import { getPresentStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { applyChatColor, readChatColorFlags } from './chat-color'
 
 type ChatRenameResult = { name: string | null; applied: boolean }
 
@@ -30,6 +31,25 @@ export const CHAT_HANDLERS: Record<string, CommandHandler> = {
       throw new RuntimeClientError('invalid_argument', 'Not renamed: the name has no visible text.')
     }
     printResult(result, json, (value) => `Renamed chat to "${value.name}".`)
+  },
+  'chat color': async ({ flags, client, json }) => {
+    const input = readChatColorFlags(flags)
+    if (!input) {
+      throw new RuntimeClientError('invalid_argument', 'Missing --color or --topic.')
+    }
+    const sessionId =
+      getPresentStringFlag(flags, 'session') ??
+      (client.isRemote ? undefined : readInjectedAgentSessionId())
+    if (!sessionId) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Missing required --session: name the chat by its session id.'
+      )
+    }
+    const result = await applyChatColor(client, sessionId, input)
+    printResult(result, json, (value) =>
+      value.color ? `Colored chat ${value.color}.` : 'Cleared the chat color.'
+    )
   }
 }
 

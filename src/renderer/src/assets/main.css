@@ -2214,6 +2214,50 @@ html.native-shell .app-layout {
   color: #dc2626 !important;
 }
 
+/* A tab-colored agent row draws its state glyph in the row's black-or-white text color, a size larger
+   and heavier, because the theme's orange spinner and green check vanish on yellow and green shades. */
+.compact-agent-row[data-project-sidebar-text] .compact-agent-row-state {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.compact-agent-row[data-project-sidebar-text] .compact-agent-row-state .agent-working-spinner {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-width: 2.5px;
+  border-color: var(--project-sidebar-text);
+  border-top-color: transparent;
+}
+
+.compact-agent-row[data-project-sidebar-text] .compact-agent-row-state svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--project-sidebar-text) !important;
+  stroke-width: 2.75;
+}
+
+/* Idle and stopped dots take the text color; failed keeps its red, ringed so it shows on a red shade. */
+.compact-agent-row[data-project-sidebar-text]
+  .compact-agent-row-state
+  > .rounded-full:not(.agent-working-spinner) {
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--project-sidebar-text);
+  opacity: 0.55;
+}
+
+.compact-agent-row[data-project-sidebar-text] .compact-agent-row-state > .bg-red-500 {
+  background-color: #dc2626;
+  opacity: 1;
+  box-shadow: 0 0 0 1.5px var(--project-sidebar-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compact-agent-row[data-project-sidebar-text] .compact-agent-row-state .agent-working-spinner {
+    border-top-color: var(--project-sidebar-text);
+  }
+}
+
 @keyframes favorite-tab-waiting-flash {
   50% {
     opacity: 0;

@@ -10,6 +10,15 @@ export abstract class RuntimeNotifierBinding extends OrcaRuntimeWithPtyControlle
     }
   }
 
+  /** False when no window is attached to apply and save the color. */
+  setChatTabColor(sessionId: string, color: string | null): boolean {
+    if (!this.notifier?.setChatTabColor) {
+      return false
+    }
+    this.notifier.setChatTabColor(sessionId, color)
+    return true
+  }
+
   protected countTerminalSideEffectConsumingClientEventListeners(): number {
     return this.clientEvents.countTerminalSideEffectConsumers()
   }

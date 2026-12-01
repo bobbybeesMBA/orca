@@ -31,6 +31,7 @@ import {
   TabShortcutRowLabel,
   useLiveTabShortcut
 } from './TabShortcutRowLabel'
+import { getTabColorRowSurfaceProps, useTabColor } from './tab-color-row-surface'
 import type { SidebarAppearanceDialogAnchor } from './SidebarAppearanceDialog'
 
 function ShortcutRow({
@@ -51,8 +52,12 @@ function ShortcutRow({
   const [appearanceAnchor, setAppearanceAnchor] = useState<SidebarAppearanceDialogAnchor | null>(
     null
   )
-  // Recents share rows with favorites but stay plain: the style marks the Favorites list.
-  const surface = getSidebarSurfaceProps(favorite ? shortcut.style : undefined)
+  // A favorite's own style wins; every other row shows its tab's color.
+  const tabColor = useTabColor(shortcut.worktreeId, shortcut.tabId)
+  const surface =
+    favorite && shortcut.style
+      ? getSidebarSurfaceProps(shortcut.style)
+      : getTabColorRowSurfaceProps(tabColor)
   return (
     <>
       <ContextMenu>

@@ -139,6 +139,8 @@ export type RuntimeNotifier = {
   ): void
   /** `recordInteraction: false` marks a title the host applied, not one the user typed. */
   renameTerminal(tabId: string, title: string | null, options?: { recordInteraction: false }): void
+  /** The window owns tab colors, so a CLI color edit is applied and saved there. */
+  setChatTabColor?(sessionId: string, color: string | null): void
   /** False when the window could not be reached; absent on notifiers that predate pane titles. */
   setPaneTitle?(tabId: string, leafId: string, title: string | null): boolean
   focusTerminal(tabId: string, worktreeId: string, leafId?: string | null): void

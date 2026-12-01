@@ -165,6 +165,16 @@ export const uiTerminalAndSessionTabsApi = {
     ipcRenderer.on('ui:renameTerminal', listener)
     return () => ipcRenderer.removeListener('ui:renameTerminal', listener)
   },
+  onSetChatTabColor: (
+    callback: (data: { sessionId: string; color: string | null }) => void
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      data: { sessionId: string; color: string | null }
+    ) => callback(data)
+    ipcRenderer.on('ui:setChatTabColor', listener)
+    return () => ipcRenderer.removeListener('ui:setChatTabColor', listener)
+  },
   onSetPaneTitle: (
     callback: (data: { tabId: string; leafId: string; title: string | null }) => void
   ): (() => void) => {

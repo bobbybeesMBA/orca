@@ -7,6 +7,7 @@ import {
   readCliAgentLaunch
 } from './agent-launch-request'
 import { getRequiredStringFlag } from '../arguments/flags'
+import { applyChatColor, readChatColorFlags } from './chat-color'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
@@ -19,6 +20,7 @@ export const AGENT_LAUNCH_HANDLERS: Record<string, CommandHandler> = {
     const launch = readCliAgentLaunch(flags, parseCliAgent(getRequiredStringFlag(flags, 'agent')), {
       createsWorktree: false
     })
+    const colorFlags = readChatColorFlags(flags)
     if (client.isRemote && !flags.has('worktree')) {
       throw new RuntimeClientError(
         'invalid_argument',
@@ -53,6 +55,27 @@ export const AGENT_LAUNCH_HANDLERS: Record<string, CommandHandler> = {
       capabilities,
       rawArgs
     )
-    printResult(result, json, formatAgentLaunch)
+    if (!colorFlags) {
+      printResult(result, json, formatAgentLaunch)
+      return
+    }
+    // The launch already happened, so a color that cannot be applied is reported, not thrown.
+    const { outcome } = result.result
+    const tabColor =
+      outcome.kind === 'structured'
+        ? await applyChatColor(client, outcome.sessionId, colorFlags).then(
+            (colored) => ({ color: colored.result.color }),
+            (error: unknown) => ({
+              notApplied: error instanceof Error ? error.message : String(error)
+            })
+          )
+        : { notApplied: 'Tab colors from the CLI apply to chats; this launch opened a terminal.' }
+    printResult(
+      { ...result, result: { ...result.result, tabColor } },
+      json,
+      (value) =>
+        `${formatAgentLaunch(value)}
+${'color' in tabColor ? `Tab color: ${tabColor.color}` : `Tab color not applied: ${tabColor.notApplied}`}`
+    )
   }
 }

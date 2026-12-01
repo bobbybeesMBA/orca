@@ -9,6 +9,7 @@ import {
 import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { getTabColorRowSurfaceProps, useAgentRowTabColor } from '../../tab-color-row-surface'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
 import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-agent-row-view'
@@ -143,6 +144,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     typeof onToggleChildAgents === 'function'
   // Child agentType contains its name, not a provider; nesting conveys identity without a misleading letter icon.
   const hideIcon = hideIdentityIcon || agent.rowSource === 'subagent'
+  const tabColor = useAgentRowTabColor(agent)
   const { presentation, dotStateOverride } = resolveRowProgramStatus(agent)
   const dotState = dotStateOverride ?? getAgentDotState(agent)
   const { name: conversationName, forked } = useAgentRowConversationNaming(agent)
@@ -253,6 +255,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           <AgentStateDot
             state={dotState}
             size="sm"
+            className="compact-agent-row-state"
             title={sendTargetDisabledReason ? null : undefined}
             tooltipSide="right"
             progress={presentation.progress}
@@ -281,7 +284,12 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           )}
         >
           {collapsedChildAgentsState && (
-            <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
+            <AgentStateDot
+              state={collapsedChildAgentsState}
+              size="sm"
+              className="compact-agent-row-state"
+              tooltipSide="right"
+            />
           )}
           +{childAgentCount}
         </span>
@@ -303,6 +311,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   return (
     <div
       draggable={false}
+      {...getTabColorRowSurfaceProps(tabColor)}
       className={cn(
         'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 text-[11px] leading-none',
         'text-muted-foreground worktree-agent-row-hover',
@@ -310,6 +319,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
         isLineageChild && 'worktree-agent-lineage-child-row',
         'flex h-6 items-center gap-1',
         highlighted && 'bg-worktree-sidebar-accent',
+        // A tab color covers the focus fill, so a colored row marks focus with a ring.
+        highlighted && tabColor && 'ring-2 ring-inset ring-foreground',
         sendTargetStatus === 'sending' && 'cursor-progress opacity-75',
         sendTargetStatus === 'disabled' && 'cursor-default opacity-60'
       )}

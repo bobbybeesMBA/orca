@@ -191,8 +191,8 @@ export function registerRuntimeWindowLifecycle(
         ...(opts.activate === false ? { activate: false } : {})
       })
     },
-    renameTerminal: (tabId, title, options) =>
-      send('ui:renameTerminal', { tabId, title, ...options }),
+    renameTerminal: (tabId, title, opts) => send('ui:renameTerminal', { tabId, title, ...opts }),
+    setChatTabColor: (sessionId, color) => send('ui:setChatTabColor', { sessionId, color }),
     setPaneTitle: (tabId, leafId, title) => send('ui:setPaneTitle', { tabId, leafId, title }),
     focusTerminal: (tabId, worktreeId, leafId) =>
       send('ui:focusTerminal', { tabId, worktreeId, leafId }),
