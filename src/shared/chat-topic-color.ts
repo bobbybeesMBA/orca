@@ -76,6 +76,34 @@ export function chatTopicColor(topic: ChatTopic, seed: string): string {
   return hslToHex(hue, saturation, lightness)
 }
 
+function hueOfHex(hex: string): number | null {
+  const [r, g, b] = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16))
+  const max = Math.max(r, g, b)
+  const span = max - Math.min(r, g, b)
+  // A gray has no hue, so it belongs to no topic.
+  if (span < 26) {
+    return null
+  }
+  const sector =
+    max === r ? ((g - b) / span + 6) % 6 : max === g ? (b - r) / span + 2 : (r - g) / span + 4
+  return sector * 60
+}
+
+/** The topic whose hue family holds `color`; null for no color, a gray, or a hue between families. */
+export function chatTopicOfColor(color: unknown): ChatTopic | null {
+  const hex = normalizeRepoBadgeColor(color)
+  const hue = hex ? hueOfHex(hex) : null
+  if (hue === null) {
+    return null
+  }
+  // Rounding in hslToHex can move a shade a fraction of a degree past its band's edge.
+  return (
+    CHAT_TOPICS.find((topic) =>
+      TOPIC_HUE_BANDS[topic].some(([from, to]) => hue >= from - 1 && hue <= to + 1)
+    ) ?? null
+  )
+}
+
 export type ChatColorRequest = { ok: true; color: string | null } | { ok: false; message: string }
 
 /** `--color <hex>|none` wins over `--topic`; a topic needs the chat's id to pick its shade. */
