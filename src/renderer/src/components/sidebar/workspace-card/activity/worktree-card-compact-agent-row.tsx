@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react'
 import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
-import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from '@/components/dashboard/rows/agent-row-title-floor'
 import {
   AgentStateDot,
   agentStateLabel,
@@ -8,7 +7,8 @@ import {
 } from '@/components/agent/status/AgentStateDot'
 import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { Bell } from 'lucide-react'
+import { agentRowNeedsUser } from './worktree-agent-row-order'
 import { getTabColorRowSurfaceProps, useAgentRowTabColor } from '../../tab-color-row-surface'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
@@ -119,7 +119,6 @@ type CompactAgentRowProps = {
 
 export const CompactAgentRow = React.memo(function CompactAgentRow({
   agent,
-  showModel = true,
   now,
   parentConversationDescription,
   onActivate,
@@ -131,7 +130,6 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   collapsedChildAgentsState,
   onToggleChildAgents,
   isFocusedPane = false,
-  hideIdentityIcon = false,
   cacheTimerActive = true,
   isUnvisited = false
 }: CompactAgentRowProps) {
@@ -142,8 +140,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     typeof childAgentCount === 'number' &&
     childAgentCount > 0 &&
     typeof onToggleChildAgents === 'function'
-  // Child agentType contains its name, not a provider; nesting conveys identity without a misleading letter icon.
-  const hideIcon = hideIdentityIcon || agent.rowSource === 'subagent'
+  const needsUser = agentRowNeedsUser(agent)
   const tabColor = useAgentRowTabColor(agent)
   const { presentation, dotStateOverride } = resolveRowProgramStatus(agent)
   const dotState = dotStateOverride ?? getAgentDotState(agent)
@@ -172,8 +169,10 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     forkNamed && text === primary ? forkMarkedNameText(t, text) : text
   const shownNode = (text: string): React.ReactNode =>
     forkNamed && text === primary ? <ForkMarkedName name={text} /> : text
-  const rowTitle = `${shownText(leadingText)}${trailingText ? ` - ${shownText(trailingText)}` : ''}`
+  // The model is not drawn on the row; it is appended to the row's tooltip.
   const model = agent.entry.model?.trim() ?? ''
+  const rowTitle = `${shownText(leadingText)}${trailingText ? ` - ${shownText(trailingText)}` : ''}${model ? ` (${model})` : ''}`
+  const needsUserLabel = t('auto.components.tabShortcuts.waitingOnYou', 'Waiting on your answer')
   const shortTime = getCompactAgentTime(agent, now)
   const cacheTimer = usePromptCacheCountdownForPane(agent.paneKey, cacheTimerActive)
 
@@ -204,27 +203,22 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     highlighted && !isUnvisited && 'text-foreground'
   )
 
-  const modelChip =
-    showModel && model ? (
-      <span
-        className={cn(
-          'min-w-0 max-w-24 truncate font-mono text-3xs',
-          highlighted ? 'text-foreground/70' : 'text-muted-foreground/70'
-        )}
-        title={model}
-      >
-        {model}
-      </span>
-    ) : null
   const line = (
     <span
-      className={cn('min-w-0 flex-1 truncate', modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP)}
+      className="flex min-w-0 flex-1 items-baseline gap-1"
       title={sendTargetDisabledReason ? undefined : rowTitle}
     >
-      <span className={leadClassName}>{shownNode(leadingText)}</span>
+      {/* The name keeps its full width and wraps before the status text may shorten it. */}
+      <span className={cn('max-w-full shrink-0 break-words', leadClassName)}>
+        {shownNode(leadingText)}
+      </span>
       {trailingText && (
-        <span className={highlighted ? 'text-foreground/70' : 'text-muted-foreground/65'}>
-          {' '}
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate',
+            highlighted ? 'text-foreground/70' : 'text-muted-foreground/65'
+          )}
+        >
           - {shownNode(trailingText)}
         </span>
       )}
@@ -234,21 +228,17 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const rowBody = (
     <>
       {agent.childRow ? (
-        <>
-          {/* Share chat-strip child content so both surfaces report the same state. */}
-          <AgentChildRowContent
-            row={agent.childRow}
-            now={now}
-            leadClassName={leadClassName}
-            trailClassName={highlighted ? 'text-foreground/70' : 'text-muted-foreground/65'}
-            separator=" - "
-            dotTitle={sendTargetDisabledReason ? null : undefined}
-            tooltipSide="right"
-            lineTitle={!sendTargetDisabledReason}
-            lineClassName={modelChip ? AGENT_ROW_TITLE_BESIDE_MODEL_CHIP : undefined}
-          />
-          {modelChip}
-        </>
+        // Share chat-strip child content so both surfaces report the same state.
+        <AgentChildRowContent
+          row={agent.childRow}
+          now={now}
+          leadClassName={leadClassName}
+          trailClassName={highlighted ? 'text-foreground/70' : 'text-muted-foreground/65'}
+          separator=" - "
+          dotTitle={sendTargetDisabledReason ? null : undefined}
+          tooltipSide="right"
+          lineTitle={!sendTargetDisabledReason}
+        />
       ) : (
         <>
           {/* Show the actionable disabled reason over every hit area. */}
@@ -261,19 +251,17 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
             progress={presentation.progress}
             unread={isUnvisited}
           />
-          {!hideIcon && (
-            <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
-              <AgentTypeIcon agentType={agent.agentType} size={13} />
+          {needsUser && (
+            <span
+              role="img"
+              aria-label={needsUserLabel}
+              title={needsUserLabel}
+              className="favorite-tab-waiting-mark"
+            >
+              <Bell className="size-[0.85em]" strokeWidth={2.5} />
             </span>
           )}
-          {modelChip ? (
-            <span className="flex min-w-0 flex-1 items-center gap-1">
-              {line}
-              {modelChip}
-            </span>
-          ) : (
-            line
-          )}
+          {line}
         </>
       )}
       {hasChildDisclosure && !childAgentsExpanded && (
@@ -313,11 +301,11 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       draggable={false}
       {...getTabColorRowSurfaceProps(tabColor)}
       className={cn(
-        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 text-[11px] leading-none',
+        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 py-0.5 text-[11px] leading-tight',
         'text-muted-foreground worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',
-        'flex h-6 items-center gap-1',
+        'flex min-h-6 items-center gap-1',
         highlighted && 'bg-worktree-sidebar-accent',
         // A tab color covers the focus fill, so a colored row marks focus with a ring.
         highlighted && tabColor && 'ring-2 ring-inset ring-foreground',
