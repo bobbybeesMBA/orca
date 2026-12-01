@@ -19,7 +19,8 @@ export function tabFromWorktreeAttributedStatusEntry(
     worktreeId: entry.worktreeId,
     title: entry.terminalTitle ?? 'Agent',
     customTitle: null,
-    color: null,
+    // A chat has no terminal tab; its chat tab's color lets the row sort with its topic.
+    color: representedTab?.color ?? null,
     sortOrder: Number.MAX_SAFE_INTEGER,
     // Missing-tab rows retain their original ordering clock; stateStartedAt changes with status.
     createdAt: effectiveStartedAt

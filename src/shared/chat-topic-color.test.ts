@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { chatTopicColor, readableTextColorOn, resolveChatColorRequest } from './chat-topic-color'
+import {
+  CHAT_TOPICS,
+  chatTopicColor,
+  chatTopicOfColor,
+  readableTextColorOn,
+  resolveChatColorRequest
+} from './chat-topic-color'
 
 function hueOf(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16))
@@ -27,6 +33,17 @@ describe('chat topic colors', () => {
   it('gives one chat the same shade every time and different chats different shades', () => {
     expect(chatTopicColor('school', 'a')).toBe(chatTopicColor('school', 'a'))
     expect(new Set(seeds.map((seed) => chatTopicColor('pollenpal', seed))).size).toBeGreaterThan(50)
+  })
+
+  it('reads the topic back from every shade it hands out', () => {
+    for (const topic of CHAT_TOPICS) {
+      for (const seed of seeds) {
+        expect(chatTopicOfColor(chatTopicColor(topic, seed))).toBe(topic)
+      }
+    }
+    expect(chatTopicOfColor(null)).toBeNull()
+    expect(chatTopicOfColor('#737373')).toBeNull()
+    expect(chatTopicOfColor('not a color')).toBeNull()
   })
 
   it('reads --color before --topic and refuses what is neither', () => {
