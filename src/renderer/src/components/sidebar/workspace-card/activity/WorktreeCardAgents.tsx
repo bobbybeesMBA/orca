@@ -32,6 +32,7 @@ import { opensClaudeParentConversation } from '@/lib/agent-session/navigation/cl
 import { IdleChildAgentGroupRow } from './worktree-card-idle-child-agents'
 import type { AgentChildren } from '@/store/slices/agent-status/projection/agent-row-display-model'
 import type { DashboardAgentRow as AgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import { AgentListSortHeader, useSortedAgentRoots } from './worktree-card-agent-sort-menu'
 
 const stopBubble = (event: React.SyntheticEvent) => event.stopPropagation()
 type Props = {
@@ -150,6 +151,7 @@ function WorktreeCardAgentsBody({
       now
     ]
   )
+  const sort = useSortedAgentRoots(worktreeId, executionHostId, roots)
   const compact = display.agentActivityDisplayMode === 'compact',
     summary = compact && roots.length > 1 && !targets
   const rootRef = useRef<HTMLDivElement | null>(null),
@@ -183,16 +185,18 @@ function WorktreeCardAgentsBody({
             expansion.compactRootListExpanded && 'compact-agent-summary-panel-expanded'
           )}
         >
-          <KeyedSummary
-            worktreeId={worktreeId}
-            roots={roots}
-            hostFiltered={hostFiltered}
-            expanded={expansion.compactRootListExpanded}
-            onToggle={expansion.toggleCompactRootList}
-          />
+          <AgentListSortHeader sort={sort} showSort={expansion.compactRootListExpanded}>
+            <KeyedSummary
+              worktreeId={worktreeId}
+              roots={roots}
+              hostFiltered={hostFiltered}
+              expanded={expansion.compactRootListExpanded}
+              onToggle={expansion.toggleCompactRootList}
+            />
+          </AgentListSortHeader>
           <CompactAgentExpansion expanded={expansion.compactRootListExpanded}>
             <AgentBranches
-              keysToRender={roots}
+              keysToRender={sort.roots}
               context={context}
               timerActive={expansion.compactRootListExpanded}
               root
@@ -200,7 +204,7 @@ function WorktreeCardAgentsBody({
           </CompactAgentExpansion>
         </div>
       ) : (
-        <AgentBranches keysToRender={roots} context={context} timerActive root />
+        <AgentBranches keysToRender={sort.roots} context={context} timerActive root />
       )}
     </div>
   )
