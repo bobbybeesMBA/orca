@@ -161,7 +161,7 @@ export function BotPanelHeader({
   picture: ReturnType<typeof useBotPictureSetting>
   /** Its server is down: only the gear stays on, so its settings say what is unavailable. */
   offline?: boolean
-  /** The Items filter, before the gear. */
+  /** Refresh and the Items filter, before the gear. */
   filter?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -224,64 +224,66 @@ export function BotPanelHeader({
           </BotPanelHostLine>
         )}
       </div>
-      {filter}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={settingsLabel}
-            data-bot-panel-gear=""
-            onClick={openSettings}
-          >
-            <Settings />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={4}>
-          {settingsLabel}
-        </TooltipContent>
-      </Tooltip>
-      <fieldset disabled={offline} className="contents">
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={moreLabel}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {moreLabel}
-            </TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() =>
-                void updateBot(bot, { paused: !bot.paused }).catch((error: unknown) =>
-                  toast.error(botErrorMessage(error))
-                )
-              }
+      <div className="flex shrink-0 items-center">
+        {filter}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={settingsLabel}
+              data-bot-panel-gear=""
+              onClick={openSettings}
             >
-              {bot.paused ? <Play /> : <Pause />}
-              {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSharing(true)}>
-              <Share2 />
-              {t('bots.share.shareBot', 'Share bot…')}
-            </DropdownMenuItem>
-            {folderPath ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => window.api.ui.writeClipboardText(folderPath)}>
-                  <Copy />
-                  {t('bots.row.copyPath', 'Copy Path')}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </fieldset>
+              <Settings />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {settingsLabel}
+          </TooltipContent>
+        </Tooltip>
+        <fieldset disabled={offline} className="contents">
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={moreLabel}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {moreLabel}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() =>
+                  void updateBot(bot, { paused: !bot.paused }).catch((error: unknown) =>
+                    toast.error(botErrorMessage(error))
+                  )
+                }
+              >
+                {bot.paused ? <Play /> : <Pause />}
+                {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSharing(true)}>
+                <Share2 />
+                {t('bots.share.shareBot', 'Share bot…')}
+              </DropdownMenuItem>
+              {folderPath ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => window.api.ui.writeClipboardText(folderPath)}>
+                    <Copy />
+                    {t('bots.row.copyPath', 'Copy Path')}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </fieldset>
+      </div>
       {sharing ? <BotShareFlow bot={bot} onClose={() => setSharing(false)} /> : null}
     </div>
   )

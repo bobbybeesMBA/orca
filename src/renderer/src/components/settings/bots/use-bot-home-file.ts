@@ -20,7 +20,8 @@ export type BotHomeFile = {
   write: (next: string, base: string) => Promise<BotHomeFileWrite>
 }
 
-async function readText(home: BotHome, relativePath: string): Promise<string> {
+/** A home file's text, empty while it doesn't exist. */
+export async function readBotHomeText(home: BotHome, relativePath: string): Promise<string> {
   try {
     return await readBotHomeFile(home, relativePath)
   } catch (error) {
@@ -70,7 +71,7 @@ export function useBotHomeFile(listedHome: BotHome, relativePath: string): BotHo
   const refresh = useCallback(async () => {
     const startedAt = ++generation.current
     try {
-      const text = await readText(home, relativePath)
+      const text = await readBotHomeText(home, relativePath)
       if (startedAt === generation.current) {
         setDisk(text)
         setReadError(null)
