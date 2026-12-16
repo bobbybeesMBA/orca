@@ -321,6 +321,12 @@
       "detailsRow": "Details row",
       "workspaceUnread": "Unread in this workspace",
       "unreadTab": "Unread tab"
+    },
+    "agentSort": {
+      "label": "Sort agents",
+      "recent": "Recent",
+      "default": "Default order",
+      "recentActivity": "Recent activity first"
     }
   },
   "app": {
@@ -31541,6 +31547,22 @@
         "expired": "The sign-in expired. Try again.",
         "couldNotSignIn": "Couldn’t sign in. Try again."
       }
+    },
+    "needsYouRefresh": {
+      "failed": "Couldn't refresh Needs you",
+      "running": "Refreshing Needs you…",
+      "label": "Refresh Needs you"
+    },
+    "notepad": {
+      "reorder": "Drag to reorder, or use the Up and Down arrow keys",
+      "delete": "Delete",
+      "reorderNamed": "Reorder {{todo}}",
+      "deleteNamed": "Delete {{todo}}",
+      "edit": "Edit to-do",
+      "title": "Your to-dos",
+      "readFailed": "Couldn't read {{file}}.",
+      "add": "Add a to-do",
+      "busy": "{{file}} kept changing. Try again."
     }
   },
   "agentCliUpdate": {

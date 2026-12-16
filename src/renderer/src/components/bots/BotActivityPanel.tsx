@@ -23,6 +23,9 @@ import {
 } from './bot-automation-card'
 import type { BotNeedsYouAsks } from './BotNeedsYouSection'
 import { BotUpcomingSection } from './BotUpcomingSection'
+import { BotNeedsYouRefreshButton } from './BotNeedsYouRefreshButton'
+import { useBotNeedsYouRefresh } from './bot-needs-you-refresh'
+import { BotNotepadSection } from './notepad/BotNotepadSection'
 import { useBotForWorkspace, useBotGroupForWorkspace } from './bot-workspace'
 import { BotGroupItemsPanel } from './BotGroupItemsPanel'
 import { setBotSettingsPlace, useBotSettingsPlace } from './settings-view/bot-settings-place'
@@ -152,6 +155,7 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
     () => botAutomationCardRows(bot, activity, clock),
     [bot, activity, clock]
   )
+  const needsYouRefresh = useBotNeedsYouRefresh(bot, automationRows)
   const stoppedForSignIn = useMemo(
     () =>
       now.stoppedForSignIn.flatMap((row) =>
@@ -216,9 +220,18 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
           picture={picture}
           offline={offline}
           filter={
-            read && read.items.length > 0 ? (
-              <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
-            ) : null
+            <>
+              {needsYouRefresh ? (
+                <BotNeedsYouRefreshButton
+                  running={needsYouRefresh.running}
+                  disabled={offline}
+                  onRun={needsYouRefresh.run}
+                />
+              ) : null}
+              {read && read.items.length > 0 ? (
+                <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
+              ) : null}
+            </>
           }
         />
       </BotPanelStickyHeader>
@@ -241,6 +254,7 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
           focusFallback={scroll}
           scroller={scroll}
         />
+        <BotNotepadSection bot={bot} offline={offline} />
         <BotUpcomingSection
           bot={bot}
           rows={automationRows}
