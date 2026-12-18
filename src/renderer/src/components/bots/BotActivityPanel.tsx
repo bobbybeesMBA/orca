@@ -201,74 +201,79 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
     )
   }
   return (
-    <div
-      data-bot-items-scroller=""
-      tabIndex={-1}
-      // The bot row's hover card moves focus here when it opens the bot's Home.
-      data-bot-home-panel=""
-      // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
-      // `relative`: the pinned header's sentinel sits at the scroller's top.
-      className="@container scrollbar-sleek relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
-      {...gutterResize}
-    >
-      {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
-      <BotPanelStickyHeader>
-        <BotPanelHeader
-          bot={bot}
-          now={{ needsYou, working: now.working }}
-          quiet={quiet}
-          picture={picture}
-          offline={offline}
-          filter={
-            <>
-              {needsYouRefresh ? (
-                <BotNeedsYouRefreshButton
-                  running={needsYouRefresh.running}
-                  disabled={offline}
-                  onRun={needsYouRefresh.run}
-                />
-              ) : null}
-              {read && read.items.length > 0 ? (
-                <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
-              ) : null}
-            </>
-          }
-        />
-      </BotPanelStickyHeader>
-      <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
-        {read ? <BotItemsFilterChips filter={filter} onFilter={setFilter} /> : null}
-        {read && items.refreshFailed ? <BotItemsReadFailed stale onRetry={items.retry} /> : null}
-        {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
-        <BotItemsSection
-          bot={bot}
-          list={list}
-          seenEventId={seenAtOpen}
-          filter={filter}
-          onFilter={setFilter}
-          now={clock}
-          focusUid={returnTo}
-          onOpen={(item) => openItem(item.uid)}
-          botRead={items}
-          asks={asks}
-          offline={offline}
-          focusFallback={scroll}
-          scroller={scroll}
-        />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div
+        data-bot-items-scroller=""
+        tabIndex={-1}
+        // The bot row's hover card moves focus here when it opens the bot's Home.
+        data-bot-home-panel=""
+        // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
+        // `relative`: the pinned header's sentinel sits at the scroller's top.
+        className="@container scrollbar-sleek relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
+        {...gutterResize}
+      >
+        {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
+        <BotPanelStickyHeader>
+          <BotPanelHeader
+            bot={bot}
+            now={{ needsYou, working: now.working }}
+            quiet={quiet}
+            picture={picture}
+            offline={offline}
+            filter={
+              <>
+                {needsYouRefresh ? (
+                  <BotNeedsYouRefreshButton
+                    running={needsYouRefresh.running}
+                    disabled={offline}
+                    onRun={needsYouRefresh.run}
+                  />
+                ) : null}
+                {read && read.items.length > 0 ? (
+                  <BotItemsFilterButton items={read.items} filter={filter} onFilter={setFilter} />
+                ) : null}
+              </>
+            }
+          />
+        </BotPanelStickyHeader>
+        <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
+          {read ? <BotItemsFilterChips filter={filter} onFilter={setFilter} /> : null}
+          {read && items.refreshFailed ? <BotItemsReadFailed stale onRetry={items.retry} /> : null}
+          {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
+          <BotItemsSection
+            bot={bot}
+            list={list}
+            seenEventId={seenAtOpen}
+            filter={filter}
+            onFilter={setFilter}
+            now={clock}
+            focusUid={returnTo}
+            onOpen={(item) => openItem(item.uid)}
+            botRead={items}
+            asks={asks}
+            offline={offline}
+            focusFallback={scroll}
+            scroller={scroll}
+          />
+          <BotUpcomingSection
+            bot={bot}
+            rows={automationRows}
+            hiddenKeys={hiddenCardKeys}
+            deletion={deletion}
+            panelFallback={scroll}
+            upNext={activity.upNext?.state}
+            hasAutomations={activity.automations.length + activity.waits.length > 0}
+            hasConnectorNeed={hasConnectorNeed}
+            now={clock}
+          />
+          {activity.upNext ? (
+            <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+          ) : null}
+        </fieldset>
+      </div>
+      {/* Under the list, not in it: the owner's to-dos stay in view while the list scrolls. */}
+      <fieldset disabled={offline} className="contents">
         <BotNotepadSection bot={bot} offline={offline} />
-        <BotUpcomingSection
-          bot={bot}
-          rows={automationRows}
-          hiddenKeys={hiddenCardKeys}
-          deletion={deletion}
-          panelFallback={scroll}
-          upNext={activity.upNext?.state}
-          hasAutomations={activity.automations.length + activity.waits.length > 0}
-          hasConnectorNeed={hasConnectorNeed}
-          now={clock}
-        />
-        {activity.upNext ? (
-          <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
-        ) : null}
       </fieldset>
     </div>
   )

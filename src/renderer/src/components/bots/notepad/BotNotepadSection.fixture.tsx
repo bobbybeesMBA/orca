@@ -10,7 +10,7 @@ import { botRefKey } from '@/lib/bot-hosts'
 import type { BotActivity } from '../../../../../shared/bots/bot-activity-model'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 
-// A bot's Home with the owner's notepad, and the header's Refresh idle and running.
+// A bot's Home with the owner's notepad pinned under its list, and the header's Refresh idle and running.
 const now = Date.now()
 const bot = { ...fixtureCos, name: 'Garden Helper' }
 
@@ -26,6 +26,23 @@ const TODOS = `# To-dos
 - [x] Return the library books
 - [ ] Sharpen the pruning shears
 `
+
+const MANY = `# To-dos\n\n${[
+  'Water the plants',
+  'Buy twine',
+  'Sweep the porch',
+  'Order tulip bulbs',
+  'Oil the gate hinge',
+  'Label the seed jars',
+  'Mend the hose',
+  'Turn the compost',
+  'Stake the tomatoes',
+  'Clean the birdbath',
+  'Prune the roses',
+  'Rake the path'
+]
+  .map((text) => `- [ ] ${text}`)
+  .join('\n')}\n`
 
 const refresh = fixtureAutomation('a-refresh', 'Refresh Needs you', 'FREQ=WEEKLY;BYDAY=SU', {
   enabled: false
@@ -58,7 +75,11 @@ const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve,
 
 function scene(
   file: string,
-  { running = false, width = 340 }: { running?: boolean; width?: number },
+  {
+    running = false,
+    width = 340,
+    height = null
+  }: { running?: boolean; width?: number; height?: number | null },
   then?: (frame: HTMLElement) => void
 ) {
   return defineFixture({
@@ -67,6 +88,12 @@ function scene(
     setup: () => {
       stubBotPanel(activity(running), bot, [], ITEMS)()
       window.localStorage.removeItem(`orca.bots.notepadDrafts.${botRefKey(bot)}`)
+      const heightKey = `orca.bots.notepadHeight.${botRefKey(bot)}`
+      if (height === null) {
+        window.localStorage.removeItem(heightKey)
+      } else {
+        window.localStorage.setItem(heightKey, String(height))
+      }
       let content = file
       Reflect.set(window.api, 'fs', {
         ...window.api.fs,
@@ -88,6 +115,11 @@ function scene(
 
 export const todos = scene(TODOS, {})
 export const empty = scene('', {})
+// More to-dos than the default 40% holds: the list scrolls and the add row stays.
+export const many = scene(MANY, {})
+// Dragged taller, and dragged as short as it goes.
+export const draggedTall = scene(TODOS, { height: 420 })
+export const draggedShort = scene(MANY, { height: 72 })
 export const refreshing = scene(TODOS, { running: true })
 export const narrow = scene(TODOS, { width: 260 })
 export const rowFocused = scene(TODOS, {}, (frame) =>
