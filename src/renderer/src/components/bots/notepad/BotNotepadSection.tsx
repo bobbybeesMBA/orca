@@ -22,6 +22,7 @@ import { useBotHome } from '../../settings/bots/use-bot-home-file'
 import { BotPanelSection } from '../BotPanelSection'
 import { useBotPanelFold } from '../use-bot-panel-fold'
 import { BotNotepadRow } from './BotNotepadRow'
+import { BotNotepadSplit } from './BotNotepadSplit'
 import { useBotNotepad } from './use-bot-notepad'
 import { useBotNotepadDrafts } from './use-bot-notepad-drafts'
 
@@ -111,76 +112,83 @@ function Notepad({
   const keys = (todos ?? []).map(botTodoKey)
   const open = (todos ?? []).filter((todo) => !todo.done).length
   return (
-    <BotPanelSection
-      title={t('bots.notepad.title', 'Your to-dos')}
-      fold={fold}
-      summary={fold.open || open === 0 ? null : open}
-    >
-      {readFailed && todos === null ? (
-        <div
-          role="alert"
-          className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"
-        >
-          <span className="min-w-0 flex-1">
-            {t('bots.notepad.readFailed', "Couldn't read {{file}}.", { file: BOT_NOTEPAD_FILE })}
-          </span>
-          <Button variant="outline" size="xs" onClick={refresh}>
-            {t('bots.items.retry', 'Retry')}
-          </Button>
-        </div>
-      ) : null}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={({ active, over }) => {
-          const from = keys.indexOf(String(active.id))
-          const to = over ? keys.indexOf(String(over.id)) : -1
-          if (todos && from !== -1 && to !== -1 && from !== to) {
-            move(todos[from], to)
-          }
-        }}
+    <BotNotepadSplit botKey={botRefKey(bot)} folded={!fold.open}>
+      <BotPanelSection
+        title={t('bots.notepad.title', 'Your to-dos')}
+        fold={fold}
+        summary={fold.open || open === 0 ? null : open}
+        className="min-h-0 flex-1"
+        bodyClassName="min-h-0 flex-1"
       >
-        <SortableContext items={keys} strategy={verticalListSortingStrategy}>
-          <div role="list" className="flex flex-col">
-            {(todos ?? []).map((todo, index) => (
-              <BotNotepadRow
-                key={botTodoKey(todo)}
-                todo={todo}
-                editor={isEdited(todo) ? editor : null}
-                onCheck={(done) => void change({ kind: 'check', todo, done })}
-                onEdit={() => {
-                  commitEdit()
-                  update({ editing: { todo, draft: todo.text } })
-                }}
-                onDelete={() => void change({ kind: 'delete', todo })}
-                onStep={(by) => {
-                  if (index + by >= 0 && index + by < keys.length) {
-                    move(todo, index + by)
-                  }
-                }}
-              />
-            ))}
+        {readFailed && todos === null ? (
+          <div
+            role="alert"
+            className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"
+          >
+            <span className="min-w-0 flex-1">
+              {t('bots.notepad.readFailed', "Couldn't read {{file}}.", { file: BOT_NOTEPAD_FILE })}
+            </span>
+            <Button variant="outline" size="xs" onClick={refresh}>
+              {t('bots.items.retry', 'Retry')}
+            </Button>
           </div>
-        </SortableContext>
-      </DndContext>
-      {/* The bot reworded or removed the to-do being edited: the words stay, and save as a new one. */}
-      {editor && todos && !todos.some(isEdited) ? (
-        <div className="flex items-start px-2 py-1 pl-8">{editor}</div>
-      ) : null}
-      <label className="flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 text-muted-foreground focus-within:bg-accent hover:bg-accent">
-        <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-          <Plus className="size-3.5" />
-        </span>
-        <NotepadText
-          label={t('bots.notepad.add', 'Add a to-do')}
-          value={drafts.adding}
-          placeholder={t('bots.notepad.add', 'Add a to-do')}
-          onChange={(adding) => update({ adding })}
-          onCommit={commitAdd}
-          onCancel={() => update({ adding: '' })}
-        />
-      </label>
-    </BotPanelSection>
+        ) : null}
+        {/* The to-dos scroll; the heading and the add row stay in reach at any height. */}
+        <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => {
+              const from = keys.indexOf(String(active.id))
+              const to = over ? keys.indexOf(String(over.id)) : -1
+              if (todos && from !== -1 && to !== -1 && from !== to) {
+                move(todos[from], to)
+              }
+            }}
+          >
+            <SortableContext items={keys} strategy={verticalListSortingStrategy}>
+              <div role="list" className="flex flex-col">
+                {(todos ?? []).map((todo, index) => (
+                  <BotNotepadRow
+                    key={botTodoKey(todo)}
+                    todo={todo}
+                    editor={isEdited(todo) ? editor : null}
+                    onCheck={(done) => void change({ kind: 'check', todo, done })}
+                    onEdit={() => {
+                      commitEdit()
+                      update({ editing: { todo, draft: todo.text } })
+                    }}
+                    onDelete={() => void change({ kind: 'delete', todo })}
+                    onStep={(by) => {
+                      if (index + by >= 0 && index + by < keys.length) {
+                        move(todo, index + by)
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+          {/* The bot reworded or removed the to-do being edited: the words stay, and save as a new one. */}
+          {editor && todos && !todos.some(isEdited) ? (
+            <div className="flex items-start px-2 py-1 pl-8">{editor}</div>
+          ) : null}
+        </div>
+        <label className="flex min-w-0 shrink-0 items-start gap-2 rounded-sm px-2 py-1 text-muted-foreground focus-within:bg-accent hover:bg-accent">
+          <span className="flex h-5 w-4 shrink-0 items-center justify-center">
+            <Plus className="size-3.5" />
+          </span>
+          <NotepadText
+            label={t('bots.notepad.add', 'Add a to-do')}
+            value={drafts.adding}
+            placeholder={t('bots.notepad.add', 'Add a to-do')}
+            onChange={(adding) => update({ adding })}
+            onCommit={commitAdd}
+            onCancel={() => update({ adding: '' })}
+          />
+        </label>
+      </BotPanelSection>
+    </BotNotepadSplit>
   )
 }
 

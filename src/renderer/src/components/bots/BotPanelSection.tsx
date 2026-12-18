@@ -93,6 +93,7 @@ export function BotPanelSection({
   live,
   folded,
   className,
+  bodyClassName,
   ref,
   children
 }: {
@@ -105,6 +106,8 @@ export function BotPanelSection({
   /** What stays listed under the header while folded. */
   folded?: React.ReactNode
   className?: string
+  /** For a body that fills its section and scrolls inside. */
+  bodyClassName?: string
   ref?: React.Ref<HTMLElement>
   children: React.ReactNode
 }): React.JSX.Element {
@@ -122,7 +125,7 @@ export function BotPanelSection({
         live={live}
       />
       {open ? (
-        <div id={bodyId} className="flex flex-col">
+        <div id={bodyId} className={cn('flex flex-col', bodyClassName)}>
           {children}
         </div>
       ) : folded ? (
