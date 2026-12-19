@@ -1,6 +1,6 @@
 // The owner's own to-dos in a bot's panel: typed, checked, reordered and deleted here, and kept in the
-// bot's home where it reads and adds to them.
-import { useEffect, useRef } from 'react'
+// bot's home where it reads and adds to them. A ticked one is filed under Completed and stays in the file.
+import { useEffect, useId, useMemo, useRef } from 'react'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
@@ -13,18 +13,21 @@ import type { Bot } from '../../../../../shared/bot-types'
 import {
   BOT_NOTEPAD_FILE,
   botTodoKey,
+  botTodoMoveTarget,
+  splitBotTodos,
   type BotTodo,
   type BotTodoChange,
   type BotTodoRef
 } from '../../../../../shared/bots/bot-notepad'
 import type { BotHome } from '../../settings/bots/bot-home-files'
 import { useBotHome } from '../../settings/bots/use-bot-home-file'
-import { BotPanelSection } from '../BotPanelSection'
+import { BotPanelSection, BotPanelSectionHeader } from '../BotPanelSection'
 import { useBotPanelFold } from '../use-bot-panel-fold'
 import { BotNotepadRow } from './BotNotepadRow'
 import { BotNotepadSplit } from './BotNotepadSplit'
 import { useBotNotepad } from './use-bot-notepad'
 import { useBotNotepadDrafts } from './use-bot-notepad-drafts'
+import { useBotNotepadJustTicked } from './use-bot-notepad-just-ticked'
 
 const POINTER = { activationConstraint: { distance: 4 } }
 
@@ -50,6 +53,11 @@ function Notepad({
 }): React.JSX.Element {
   const t = useTranslate()
   const fold = useBotPanelFold(bot.id, 'notepad')
+  // Folded until the owner opens it, as the list's Closed group is: the stored flag flips that default.
+  const completedFold = useBotPanelFold(bot.id, 'notepad-completed')
+  const completedOpen = !completedFold.open
+  const completedId = useId()
+  const ticked = useBotNotepadJustTicked()
   const { todos, readFailed, refresh, change } = useBotNotepad(home, offline)
   const { drafts, latest, update } = useBotNotepadDrafts(botRefKey(bot))
   const sensors = useSensors(useSensor(PointerSensor, POINTER))
@@ -91,9 +99,22 @@ function Notepad({
     return commitAll
   }, [commitAll])
 
+  const listed = useMemo(() => splitBotTodos(todos ?? [], ticked.held), [todos, ticked.held])
+  // Places are among the open to-dos; the completed ones between them in the file stay where they are.
   const move = (todo: BotTodoRef, to: number): void => {
-    const rest = (todos ?? []).filter((entry) => botTodoKey(entry) !== botTodoKey(todo))
-    void change({ kind: 'move', todo, before: rest[to] ?? null })
+    void change({
+      kind: 'move',
+      todo,
+      before: botTodoMoveTarget(todos ?? [], listed.open, todo, to)
+    })
+  }
+  const check = (todo: BotTodo, done: boolean): void => {
+    if (done) {
+      ticked.hold(botTodoKey(todo))
+    } else {
+      ticked.release(botTodoKey(todo))
+    }
+    void change({ kind: 'check', todo, done })
   }
   const { editing } = drafts
   const editor = editing ? (
@@ -109,8 +130,12 @@ function Notepad({
   ) : null
   const isEdited = (todo: BotTodo): boolean =>
     editing !== null && botTodoKey(todo) === botTodoKey(editing.todo)
-  const keys = (todos ?? []).map(botTodoKey)
+  const keys = listed.open.map(botTodoKey)
   const open = (todos ?? []).filter((todo) => !todo.done).length
+  const edit = (todo: BotTodo): void => {
+    commitEdit()
+    update({ editing: { todo, draft: todo.text } })
+  }
   return (
     <BotNotepadSplit botKey={botRefKey(bot)} folded={!fold.open}>
       <BotPanelSection
@@ -141,23 +166,20 @@ function Notepad({
             onDragEnd={({ active, over }) => {
               const from = keys.indexOf(String(active.id))
               const to = over ? keys.indexOf(String(over.id)) : -1
-              if (todos && from !== -1 && to !== -1 && from !== to) {
-                move(todos[from], to)
+              if (from !== -1 && to !== -1 && from !== to) {
+                move(listed.open[from], to)
               }
             }}
           >
             <SortableContext items={keys} strategy={verticalListSortingStrategy}>
               <div role="list" className="flex flex-col">
-                {(todos ?? []).map((todo, index) => (
+                {listed.open.map((todo, index) => (
                   <BotNotepadRow
                     key={botTodoKey(todo)}
                     todo={todo}
                     editor={isEdited(todo) ? editor : null}
-                    onCheck={(done) => void change({ kind: 'check', todo, done })}
-                    onEdit={() => {
-                      commitEdit()
-                      update({ editing: { todo, draft: todo.text } })
-                    }}
+                    onCheck={(done) => check(todo, done)}
+                    onEdit={() => edit(todo)}
                     onDelete={() => void change({ kind: 'delete', todo })}
                     onStep={(by) => {
                       if (index + by >= 0 && index + by < keys.length) {
@@ -169,6 +191,34 @@ function Notepad({
               </div>
             </SortableContext>
           </DndContext>
+          {/* Ticked to-dos, out of the way under the open ones; unticking one puts it back above. */}
+          {listed.completed.length > 0 ? (
+            <section data-bot-notepad-completed="" className="flex flex-col gap-0.5 pt-1">
+              <BotPanelSectionHeader
+                title={t('bots.notepad.completed', 'Completed')}
+                fold={{
+                  open: completedOpen,
+                  onOpenChange: (next) => completedFold.onOpenChange(!next)
+                }}
+                bodyId={completedId}
+                summary={completedOpen ? null : listed.completed.length}
+              />
+              {completedOpen ? (
+                <div id={completedId} role="list" className="flex flex-col">
+                  {listed.completed.map((todo) => (
+                    <BotNotepadRow
+                      key={botTodoKey(todo)}
+                      todo={todo}
+                      editor={isEdited(todo) ? editor : null}
+                      onCheck={(done) => check(todo, done)}
+                      onEdit={() => edit(todo)}
+                      onDelete={() => void change({ kind: 'delete', todo })}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
           {/* The bot reworded or removed the to-do being edited: the words stay, and save as a new one. */}
           {editor && todos && !todos.some(isEdited) ? (
             <div className="flex items-start px-2 py-1 pl-8">{editor}</div>

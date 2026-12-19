@@ -25,6 +25,7 @@ const TODOS = `# To-dos
 - [ ] Measure the shelf by the window, then order two brackets that fit it
 - [x] Return the library books
 - [ ] Sharpen the pruning shears
+- [x] Refill the bird feeder
 `
 
 const MANY = `# To-dos\n\n${[
@@ -78,8 +79,9 @@ function scene(
   {
     running = false,
     width = 340,
-    height = null
-  }: { running?: boolean; width?: number; height?: number | null },
+    height = null,
+    completedShown = false
+  }: { running?: boolean; width?: number; height?: number | null; completedShown?: boolean },
   then?: (frame: HTMLElement) => void
 ) {
   return defineFixture({
@@ -94,6 +96,11 @@ function scene(
       } else {
         window.localStorage.setItem(heightKey, String(height))
       }
+      // The owner's flag flips Completed's default, which is folded.
+      window.localStorage.setItem(
+        'orca.bots.panelFolds',
+        JSON.stringify(completedShown ? { [bot.id]: ['notepad-completed'] } : {})
+      )
       let content = file
       Reflect.set(window.api, 'fs', {
         ...window.api.fs,
@@ -115,6 +122,12 @@ function scene(
 
 export const todos = scene(TODOS, {})
 export const empty = scene('', {})
+// Completed unfolded: the ticked to-dos under the open ones, each unticked back into the list above.
+export const completedShown = scene(TODOS, { completedShown: true })
+// Ticked a moment ago: struck through in its place before it is filed under Completed.
+export const justTicked = scene(TODOS, {}, (frame) =>
+  frame.querySelector<HTMLElement>('[aria-label="Water the plants"]')?.click()
+)
 // More to-dos than the default 40% holds: the list scrolls and the add row stays.
 export const many = scene(MANY, {})
 // Dragged taller, and dragged as short as it goes.

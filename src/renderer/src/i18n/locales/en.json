@@ -31563,7 +31563,8 @@
       "readFailed": "Couldn't read {{file}}.",
       "add": "Add a to-do",
       "busy": "{{file}} kept changing. Try again.",
-      "resize": "Resize your to-dos"
+      "resize": "Resize your to-dos",
+      "completed": "Completed"
     }
   },
   "agentCliUpdate": {

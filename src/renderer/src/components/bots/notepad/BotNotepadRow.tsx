@@ -1,4 +1,5 @@
-// One to-do: a checkbox, its words (a click edits them), and on hover its grip and Delete.
+// One to-do: a checkbox, its words (a click edits them), and on hover its grip and Delete. A completed
+// one keeps its place in the file, so it has no grip.
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
@@ -24,12 +25,12 @@ export function BotNotepadRow({
   onCheck: (done: boolean) => void
   onEdit: () => void
   onDelete: () => void
-  /** One place up or down, from the grip's arrow keys. */
-  onStep: (by: -1 | 1) => void
+  /** One place up or down, from the grip's arrow keys. Without it the row has no grip. */
+  onStep?: (by: -1 | 1) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { setNodeRef, setActivatorNodeRef, transform, transition, attributes, listeners } =
-    useSortable({ id: botTodoKey(todo) })
+    useSortable({ id: botTodoKey(todo), disabled: !onStep })
   const reorder = t('bots.notepad.reorder', 'Drag to reorder, or use the Up and Down arrow keys')
   const remove = t('bots.notepad.delete', 'Delete')
   return (
@@ -66,35 +67,37 @@ export function BotNotepadRow({
               'flex opacity-0 group-hover/item:opacity-100 group-has-[:focus-visible]/item:opacity-100'
             )}
           >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  ref={setActivatorNodeRef}
-                  variant="ghost"
-                  size="icon-xs"
-                  className="cursor-grab touch-none active:cursor-grabbing"
-                  {...attributes}
-                  {...listeners}
-                  aria-label={t('bots.notepad.reorderNamed', 'Reorder {{todo}}', {
-                    todo: todo.text
-                  })}
-                  aria-keyshortcuts="ArrowUp ArrowDown"
-                  onKeyDown={(event) => {
-                    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                      event.preventDefault()
-                      const grip = event.currentTarget
-                      onStep(event.key === 'ArrowUp' ? -1 : 1)
-                      requestAnimationFrame(() => grip.focus())
-                    }
-                  }}
-                >
-                  <GripVertical />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={4}>
-                {reorder}
-              </TooltipContent>
-            </Tooltip>
+            {onStep ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    ref={setActivatorNodeRef}
+                    variant="ghost"
+                    size="icon-xs"
+                    className="cursor-grab touch-none active:cursor-grabbing"
+                    {...attributes}
+                    {...listeners}
+                    aria-label={t('bots.notepad.reorderNamed', 'Reorder {{todo}}', {
+                      todo: todo.text
+                    })}
+                    aria-keyshortcuts="ArrowUp ArrowDown"
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                        event.preventDefault()
+                        const grip = event.currentTarget
+                        onStep(event.key === 'ArrowUp' ? -1 : 1)
+                        requestAnimationFrame(() => grip.focus())
+                      }
+                    }}
+                  >
+                    <GripVertical />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={4}>
+                  {reorder}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

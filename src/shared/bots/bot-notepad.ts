@@ -51,6 +51,40 @@ export function readBotTodos(file: string): BotTodo[] {
   return placedTodos(file.split(/\r?\n/u)).map(({ text, nth, done }) => ({ text, nth, done }))
 }
 
+/** The to-dos as the panel lists them: those still to do, then the done ones filed under Completed.
+ *  A done to-do named in `held` (by key) stays with the open ones, as one just ticked does for a moment. */
+export function splitBotTodos(
+  todos: readonly BotTodo[],
+  held: ReadonlySet<string>
+): { open: BotTodo[]; completed: BotTodo[] } {
+  const open: BotTodo[] = []
+  const completed: BotTodo[] = []
+  for (const todo of todos) {
+    ;(todo.done && !held.has(botTodoKey(todo)) ? completed : open).push(todo)
+  }
+  return { open, completed }
+}
+
+/** Where a to-do dragged to place `to` among the listed ones goes in the whole file: before the listed
+ *  to-do it lands on, or straight after the last listed one, ahead of any unlisted to-do below it. */
+export function botTodoMoveTarget(
+  todos: readonly BotTodo[],
+  listed: readonly BotTodo[],
+  moved: BotTodoRef,
+  to: number
+): BotTodoRef | null {
+  const others = (list: readonly BotTodo[]): BotTodo[] =>
+    list.filter((entry) => botTodoKey(entry) !== botTodoKey(moved))
+  const rest = others(listed)
+  if (rest[to]) {
+    return rest[to]
+  }
+  const last = rest.at(-1)
+  const all = others(todos)
+  const after = last ? all.findIndex((entry) => botTodoKey(entry) === botTodoKey(last)) : -1
+  return after === -1 ? null : (all[after + 1] ?? null)
+}
+
 /** A draft's to-dos, one per line; a pasted list loses its own marks. */
 function draftTodos(draft: string): string[] {
   const lines = draft.split(/\r?\n/u)

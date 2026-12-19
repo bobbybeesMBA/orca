@@ -1,11 +1,12 @@
 // Which of a bot's panel cards its owner folded, remembered per bot and shared with the sidebar.
 import { useCallback, useSyncExternalStore } from 'react'
 
-// Items groups: the stored flag says the owner flipped the group's default.
+// Items groups and the to-dos' Completed: the stored flag says the owner flipped the group's default.
 export type BotPanelFoldId =
   | 'automations'
   | 'suggestions'
   | 'notepad'
+  | 'notepad-completed'
   | 'items-needs_you'
   | 'items-working'
   | 'items-waiting'
