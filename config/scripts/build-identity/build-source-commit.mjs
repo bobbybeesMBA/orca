@@ -4,7 +4,11 @@ import { execFileSync } from 'node:child_process'
 export function resolveBuildSourceCommit() {
   let commit = ''
   try {
-    commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    // Why: the detached fixture server has no console, so Windows would open a window for git.
+    commit = execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      windowsHide: true
+    }).trim()
   } catch (error) {
     throw new Error(
       `Could not read the source commit with \`git rev-parse HEAD\`: ${
