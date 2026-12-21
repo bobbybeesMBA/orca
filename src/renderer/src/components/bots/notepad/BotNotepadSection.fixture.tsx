@@ -45,6 +45,8 @@ const MANY = `# To-dos\n\n${[
   .map((text) => `- [ ] ${text}`)
   .join('\n')}\n`
 
+const MANY_WITH_COMPLETED = `${MANY}- [x] Return the library books\n- [x] Refill the bird feeder\n`
+
 const refresh = fixtureAutomation('a-refresh', 'Refresh Needs you', 'FREQ=WEEKLY;BYDAY=SU', {
   enabled: false
 })
@@ -133,6 +135,12 @@ export const many = scene(MANY, {})
 // Dragged taller, and dragged as short as it goes.
 export const draggedTall = scene(TODOS, { height: 420 })
 export const draggedShort = scene(MANY, { height: 72 })
+// Taller than its to-dos: the blank space falls between the open ones and Completed.
+export const tallCompletedShown = scene(TODOS, { height: 420, completedShown: true })
+export const tallEmpty = scene('', { height: 420 })
+// Longer than the section: Completed is at the end of the scroll.
+export const manyCompletedShown = scene(MANY_WITH_COMPLETED, { height: 220, completedShown: true })
+export const shortCompleted = scene(TODOS, { height: 72 })
 export const refreshing = scene(TODOS, { running: true })
 export const narrow = scene(TODOS, { width: 260 })
 export const rowFocused = scene(TODOS, {}, (frame) =>

@@ -61,6 +61,8 @@ function Notepad({
   const { todos, readFailed, refresh, change } = useBotNotepad(home, offline)
   const { drafts, latest, update } = useBotNotepadDrafts(botRefKey(bot))
   const sensors = useSensors(useSensor(PointerSensor, POINTER))
+  const addRow = useRef<HTMLLabelElement>(null)
+  const pressedBlank = useRef(false)
 
   // Typed words that couldn't be saved go back in the add box, so they are never lost.
   const save = async (asked: BotTodoChange, draft: string): Promise<void> => {
@@ -158,8 +160,28 @@ function Notepad({
             </Button>
           </div>
         ) : null}
-        {/* The to-dos scroll; the heading and the add row stay in reach at any height. */}
-        <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {/* The to-dos scroll; the heading and the add row stay in reach at any height. A click on the
+            blank space here starts a to-do, as the add row does. */}
+        <div
+          className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto"
+          onMouseDown={(event) => {
+            pressedBlank.current = event.target === event.currentTarget
+            // A double click would select the nearest word and take focus back from the add row.
+            if (pressedBlank.current && event.detail > 1) {
+              event.preventDefault()
+            }
+          }}
+          onClick={(event) => {
+            // A press on a row let go over blank space clicks here too, and a Shift+click selects text.
+            if (
+              pressedBlank.current &&
+              event.target === event.currentTarget &&
+              !window.getSelection()?.toString()
+            ) {
+              addRow.current?.control?.focus()
+            }
+          }}
+        >
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -191,9 +213,13 @@ function Notepad({
               </div>
             </SortableContext>
           </DndContext>
-          {/* Ticked to-dos, out of the way under the open ones; unticking one puts it back above. */}
+          {/* The bot reworded or removed the to-do being edited: the words stay, and save as a new one. */}
+          {editor && todos && !todos.some(isEdited) ? (
+            <div className="flex items-start px-2 py-1 pl-8">{editor}</div>
+          ) : null}
+          {/* Ticked to-dos, out of the way at the bottom; unticking one puts it back above. */}
           {listed.completed.length > 0 ? (
-            <section data-bot-notepad-completed="" className="flex flex-col gap-0.5 pt-1">
+            <section data-bot-notepad-completed="" className="mt-auto flex flex-col gap-0.5 pt-1">
               <BotPanelSectionHeader
                 title={t('bots.notepad.completed', 'Completed')}
                 fold={{
@@ -219,12 +245,11 @@ function Notepad({
               ) : null}
             </section>
           ) : null}
-          {/* The bot reworded or removed the to-do being edited: the words stay, and save as a new one. */}
-          {editor && todos && !todos.some(isEdited) ? (
-            <div className="flex items-start px-2 py-1 pl-8">{editor}</div>
-          ) : null}
         </div>
-        <label className="flex min-w-0 shrink-0 items-start gap-2 rounded-sm px-2 py-1 text-muted-foreground focus-within:bg-accent hover:bg-accent">
+        <label
+          ref={addRow}
+          className="flex min-w-0 shrink-0 items-start gap-2 rounded-sm px-2 py-1 text-muted-foreground focus-within:bg-accent hover:bg-accent"
+        >
           <span className="flex h-5 w-4 shrink-0 items-center justify-center">
             <Plus className="size-3.5" />
           </span>
