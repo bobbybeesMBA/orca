@@ -77,6 +77,12 @@ export function buildPrimaryCommitMessageAgentSpecs({
           label: 'Opus',
           thinkingLevels: CLAUDE_THINKING_LEVELS,
           defaultThinkingLevel: 'low'
+        },
+        {
+          id: 'fable',
+          label: 'Fable',
+          thinkingLevels: CLAUDE_THINKING_LEVELS,
+          defaultThinkingLevel: 'low'
         }
       ],
       defaultModelId: 'sonnet'
