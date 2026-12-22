@@ -26,6 +26,7 @@ import {
   ORCA_AGENT_SESSION_TOOL_TOKEN_ENV
 } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { callBots, findBot } from './bot'
+import { botItemAnswerFlags } from './bot-item-answer-flags'
 import { botItemAskAdviceWithout } from '../../shared/bots/bot-item-ask-advice'
 import { botItemAskFromFlags, botItemAskParams } from './bot-item-ask-flags'
 import { BOT_ITEM_ASK_BOOLEAN_FLAGS } from '../specs/bot-items'
@@ -215,7 +216,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
     const result = await callBots<{ eventId: string | null }>(client, 'bots.items.owner.answer', {
       item: itemId(flags),
       questionId: getRequiredStringFlag(flags, 'question'),
-      reply: getRequiredStringFlag(flags, 'reply')
+      ...botItemAnswerFlags(flags)
     })
     printResult(result, json, ({ eventId }) => `Answered (event ${eventId ?? 'none'}).`)
   },

@@ -1,5 +1,5 @@
-// `orca bot item answer`: the owner's answer to one open Needs you question, from a caller that may
-// make no other owner change (a desk display). The store decides what it takes.
+// `orca bot item answer`: the owner's picks on the question a Needs you item asks now, from a caller
+// that may make no other owner change (a desk display). The store decides what it takes.
 import { botItemEventId, parseBotItemEventId } from '../../../../shared/bots/bot-items'
 import { BotItemsOwnerAnswer } from '../../../../shared/rpc-contract/bots-items-params'
 import { BotItemError } from '../../../bots/bot-item-error'
@@ -17,10 +17,16 @@ export const BOT_ITEM_OWNER_ANSWER_METHOD = defineMethod({
     if (questionEventId === null) {
       throw new BotItemError('invalid_argument', 'Name the question by its event id.')
     }
+    if (params.pl === true && params.picks !== undefined) {
+      throw new BotItemError('invalid_argument', 'Answer with picks or PL mode, not both.')
+    }
     const { botItems } = context.runtime
     const store = botItems.store()
     const item = await resolveItem(store, params.item)
-    const { eventId } = await store.ownerAnswer(item.uid, questionEventId, params.reply, actor)
+    const { eventId } =
+      params.pl === true
+        ? await store.ownerAnswerPlMode(item.uid, questionEventId, actor)
+        : await store.ownerAnswer(item.uid, questionEventId, params.picks ?? [], actor)
     botItems.changed([item])
     void botItems
       .sendOwedMail()
