@@ -80,6 +80,23 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'item', 'answer'],
+    hidden: true,
+    summary: 'Answer the Needs you question an item asks now as the owner, by picking its options',
+    usage:
+      'orca bot item answer <id> --question <event-id> (--pick <question>:<option>[,<option>...]... | --pl) [--json]',
+    allowedFlags: [...WRITE_FLAGS, 'id', 'question', 'pick', 'pl'],
+    repeatableFlags: ['pick'],
+    booleanFlags: ['pl'],
+    positionalArgs: ['id'],
+    notes: [
+      'For an answer-only caller such as a desk display, run outside every Orca chat and terminal; from inside one it is refused.',
+      '--question is the question event id `orca bot item list --json` shows. Each --pick names one question line and the options picked on it, indexes from 0 in the order the list shows them: --pick 0:1 --pick 2:0,3. A line left out closes as skipped. The comment reads as the phone answer card posts it.',
+      '--pl answers with the plain words "PL mode" instead of picks.',
+      'Refused: an item not in Needs you, a question that changed or was answered, a line or option the question lacks, several options on a line that takes one, and no pick at all.'
+    ]
+  },
+  {
     path: ['bot', 'item', 'comment'],
     hidden: true,
     summary: 'Add what your owner would want to read later to an item',

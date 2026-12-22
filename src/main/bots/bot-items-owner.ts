@@ -135,7 +135,7 @@ export class BotItemsOwner extends BotItemsWrites {
   }
 
   /** The bot's question event; the owner's own Needs you note is no question to answer. */
-  private botQuestion(eventId: number): BotItemEventRecord | null {
+  protected botQuestion(eventId: number): BotItemEventRecord | null {
     const row = this.db.prepare('SELECT * FROM item_events WHERE id = ?').get(eventId)
     const event = row === undefined ? null : eventRecordOf(row)
     return event?.actor.kind === 'bot' ? event : null

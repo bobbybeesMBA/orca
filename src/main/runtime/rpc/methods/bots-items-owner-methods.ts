@@ -20,6 +20,7 @@ import type { BotItemsRemote } from '../../../bots/bot-items-ops'
 import { defineMethod } from '../core'
 import { botItemOwnerActor } from './bots-caller-gates'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
+import { BOT_ITEM_OWNER_ANSWER_METHOD } from './bots-items-owner-answer'
 import { parseCursor, resolveItem } from './bots-items-write-support'
 import {
   botItemCountsForClient,
@@ -244,6 +245,7 @@ export const BOT_ITEMS_OWNER_METHODS = [
   LIST,
   SHOW,
   BOT_ITEM_OWNER_COMMENT_METHOD,
+  BOT_ITEM_OWNER_ANSWER_METHOD,
   STATUS,
   SNOOZE,
   OPENED

@@ -21,7 +21,12 @@ import {
 } from './bot-item-cli-status'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callerChat } from '../automations/automation-caller-chat'
+import {
+  CALLER_IDENTITY_ENV,
+  ORCA_AGENT_SESSION_TOOL_TOKEN_ENV
+} from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { callBots, findBot } from './bot'
+import { botItemAnswerFlags } from './bot-item-answer-flags'
 import { botItemAskAdviceWithout } from '../../shared/bots/bot-item-ask-advice'
 import { botItemAskFromFlags, botItemAskParams } from './bot-item-ask-flags'
 import { BOT_ITEM_ASK_BOOLEAN_FLAGS } from '../specs/bot-items'
@@ -196,6 +201,24 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       ...optional('cursor', getOptionalStringFlag(flags, 'cursor'))
     })
     print(result, json, (value) => formatBotItemList(value, Date.now()))
+  },
+  // The owner's answer from outside Orca's chats and terminals; inside one, a bot would be answering.
+  'bot item answer': async ({ flags, client, json }) => {
+    const inside = [...CALLER_IDENTITY_ENV, ORCA_AGENT_SESSION_TOOL_TOKEN_ENV].some((name) =>
+      process.env[name]?.trim()
+    )
+    if (inside) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Answers come from outside every Orca chat and terminal: a bot never answers its own question.'
+      )
+    }
+    const result = await callBots<{ eventId: string | null }>(client, 'bots.items.owner.answer', {
+      item: itemId(flags),
+      questionId: getRequiredStringFlag(flags, 'question'),
+      ...botItemAnswerFlags(flags)
+    })
+    printResult(result, json, ({ eventId }) => `Answered (event ${eventId ?? 'none'}).`)
   },
   'bot item show': async ({ flags, client, json }) => {
     const result = await callBots<BotItemShowView>(client, 'bots.items.show', {

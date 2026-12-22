@@ -33,6 +33,8 @@ const Files = lazyZodSchema(() =>
 )
 /** A group's rooms and threads hold one session per member, and keep each one a member left. */
 const BOT_ITEM_LIST_CHATS_MAX = 5_000
+/** Far past any ask's lines or options; it only bounds the request. */
+const BOT_ITEM_ANSWER_OPTIONS_MAX = 100
 
 export const BotItemsAdd = lazyZodSchema(() =>
   z.object({
@@ -161,6 +163,28 @@ export const BotItemsOwnerShow = lazyZodSchema(() =>
     after: OptionalString,
     newest: z.boolean().optional(),
     before: OptionalString
+  })
+)
+
+/** An answer-only caller's reply to one open question, by its event id: one of its quick replies. */
+export const BotItemsOwnerAnswer = lazyZodSchema(() =>
+  z.object({
+    item: Item,
+    questionId: requiredString('Name the question by its event id.'),
+    /** Each question line answered, by index, with its picked options' indexes. */
+    picks: z
+      .array(
+        z.object({
+          question: z.number().int().nonnegative(),
+          options: z.array(z.number().int().nonnegative()).max(BOT_ITEM_ANSWER_OPTIONS_MAX)
+        })
+      )
+      .max(BOT_ITEM_ANSWER_OPTIONS_MAX)
+      .optional(),
+    /** Answers "PL mode" instead of picks. Removable on its own. */
+    pl: OptionalBoolean,
+    callerSessionId: OptionalString,
+    callerTerminalHandle: OptionalString
   })
 )
 
