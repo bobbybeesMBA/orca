@@ -36,6 +36,10 @@ export class BotItemsTables {
         'Items were updated by a newer Orca; update Orca to change them.'
       )
     }
+    // A write made inside another is part of it: one transaction and one action.
+    if (this.writing) {
+      return write()
+    }
     this.db.exec('BEGIN IMMEDIATE')
     this.action = null
     this.writing = true

@@ -164,6 +164,17 @@ export const BotItemsOwnerShow = lazyZodSchema(() =>
   })
 )
 
+/** An answer-only caller's reply to one open question, by its event id: one of its quick replies. */
+export const BotItemsOwnerAnswer = lazyZodSchema(() =>
+  z.object({
+    item: Item,
+    questionId: requiredString('Name the question by its event id.'),
+    reply: requiredString('Name the reply.'),
+    callerSessionId: OptionalString,
+    callerTerminalHandle: OptionalString
+  })
+)
+
 /** `images`: committed chat-attachment store paths on the bot's host; files ride in `text` as `@path`.
  *  `requestId` only to a host advertising BOTS_ITEM_COMMENT_REQUEST_ID_RUNTIME_CAPABILITY. */
 export const BotItemsOwnerComment = lazyZodSchema(() =>

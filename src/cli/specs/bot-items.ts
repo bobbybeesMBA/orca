@@ -80,6 +80,18 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'item', 'answer'],
+    hidden: true,
+    summary: 'Answer an open Needs you question as the owner, with one of its quick replies',
+    usage: 'orca bot item answer <id> --question <event-id> --reply <label> [--json]',
+    allowedFlags: [...WRITE_FLAGS, 'id', 'question', 'reply'],
+    positionalArgs: ['id'],
+    notes: [
+      'For an answer-only caller such as a desk display, run outside every Orca chat and terminal; from inside one it is refused.',
+      '--question is the question event id `orca bot item list --json` shows, --reply one of that question\'s own quick replies, word for word, or "PL mode". Anything else is refused, as is an item not in Needs you, a question with several lines or several picks, and a question that changed or was answered.'
+    ]
+  },
+  {
     path: ['bot', 'item', 'comment'],
     hidden: true,
     summary: 'Add what your owner would want to read later to an item',
