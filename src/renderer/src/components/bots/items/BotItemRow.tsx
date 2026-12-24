@@ -20,6 +20,7 @@ import {
 } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
+import { botItemTitleRank } from '../../../../../shared/bots/bot-item-title-rank'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
@@ -155,7 +156,12 @@ function BotItemRowView({
   const cancelLabel = t('bots.items.row.cancel', 'Cancel')
   // Needs you's question, or what Waiting waits on, shows in the row's hover card; the row stays one
   // line like the others.
-  const question = !stale && !snoozed && item.status === 'needs_you' ? item.question : null
+  const needsYou = !stale && !snoozed && item.status === 'needs_you'
+  const question = needsYou ? item.question : null
+  const ranked = botItemTitleRank(item.title)
+  // The row's color stands in for the title's mark, so the mark goes only where the color shows.
+  const today = needsYou && ranked.today
+  const title = today ? ranked.title : item.title
   const wait = !snoozed && item.status === 'waiting' ? item.wait : null
   const questionId = useId()
   const checkbox = selecting || selected
@@ -168,8 +174,11 @@ function BotItemRowView({
       ref={rowRef}
       role={listItem ? 'listitem' : undefined}
       data-bot-item={item.number}
+      data-bot-item-today={today ? '' : undefined}
       className={cn(
         'group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
+        today &&
+          'bg-destructive/10 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l-sm before:bg-destructive',
         selected && 'bg-accent'
       )}
     >
@@ -179,7 +188,7 @@ function BotItemRowView({
         </span>
         <Checkbox
           tabIndex={tabbable ? undefined : -1}
-          aria-label={t('bots.items.row.select', 'Select {{title}}', { title: item.title })}
+          aria-label={t('bots.items.row.select', 'Select {{title}}', { title })}
           checked={selected}
           className={cn('size-3.5', !checkbox && 'hidden group-hover/check:flex')}
           onClick={(event) => {
@@ -192,7 +201,7 @@ function BotItemRowView({
       <BotRowHoverCard
         card={
           question ? (
-            <BotItemQuestionCard title={item.title} question={question} />
+            <BotItemQuestionCard title={title} question={question} />
           ) : wait ? (
             <>
               <p className="font-medium text-foreground">{item.title}</p>
@@ -205,7 +214,7 @@ function BotItemRowView({
           type="button"
           data-bot-item-open=""
           tabIndex={tabbable ? undefined : -1}
-          title={question || wait ? undefined : item.title}
+          title={question || wait ? undefined : title}
           aria-describedby={question || wait ? questionId : undefined}
           className="min-w-0 flex-1 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           onClick={() => onAction(item, { kind: 'open' })}
@@ -220,8 +229,11 @@ function BotItemRowView({
                     closed ? 'text-muted-foreground' : 'text-foreground'
                   )}
                 >
-                  {item.title}
+                  {title}
                 </span>
+                {today ? (
+                  <span className="sr-only">{t('bots.items.row.today', 'Needs action today')}</span>
+                ) : null}
                 {/* Only open rows have hover actions, so only they give the age up to them. */}
                 <span
                   className={cn(

@@ -31239,7 +31239,8 @@
         "cancel": "Cancel",
         "done": "Done",
         "more": "More",
-        "select": "Select {{title}}"
+        "select": "Select {{title}}",
+        "today": "Needs action today"
       },
       "selected": "{{count}} selected",
       "stale": {

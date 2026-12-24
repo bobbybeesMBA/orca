@@ -1,6 +1,6 @@
 // How a bot's Items tab groups its items: Needs you, In progress, Waiting, Planned, Snoozed, Stale and
-// Closed. Rows changed since the owner last opened the tab come first, then the latest change; Snoozed,
-// soonest back first.
+// Closed. Rows changed since the owner last opened the tab come first, then the latest change; Needs you
+// puts titles with a rank before those, lowest first; Snoozed, soonest back first.
 import type { BotItemsStale } from '../bot-types'
 import {
   BOT_ITEM_DEFAULT_STALE_DAYS,
@@ -11,6 +11,7 @@ import {
   parseBotItemEventId,
   type BotItem
 } from './bot-items'
+import { botItemTitleRank } from './bot-item-title-rank'
 
 /** Rows a group shows before "Show N more". */
 export const BOT_ITEM_GROUP_ROWS = 5
@@ -33,6 +34,9 @@ export const BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT: ReadonlySet<BotItemGroupId> = ne
   'stale',
   'closed'
 ])
+
+/** Sorts after every two-digit rank. */
+const UNRANKED = 100
 
 export type BotItemGroups = Record<BotItemGroupId, BotItem[]>
 
@@ -138,13 +142,21 @@ export function groupBotsItems(
   }
   const unseen = (item: BotItem) => Number(unseenUids.has(item.uid))
   const activity = (item: BotItem) => botItemActivityAt(item, now)
+  const latestFirst = (a: BotItem, b: BotItem) =>
+    unseen(b) - unseen(a) || activity(b) - activity(a) || b.number - a.number
   for (const [id, rows] of Object.entries(groups)) {
     rows.sort(
       id === 'snoozed'
         ? (a, b) => (a.snoozedUntil ?? 0) - (b.snoozedUntil ?? 0) || b.number - a.number
-        : (a, b) => unseen(b) - unseen(a) || activity(b) - activity(a) || b.number - a.number
+        : latestFirst
     )
   }
+  const ranks = new Map(
+    groups.needs_you.map((item) => [item.uid, botItemTitleRank(item.title).rank ?? UNRANKED])
+  )
+  const rank = (item: BotItem) => ranks.get(item.uid) ?? UNRANKED
+  // Stable, so equal ranks and unranked rows keep the order above.
+  groups.needs_you.sort((a, b) => rank(a) - rank(b))
   return groups
 }
 
