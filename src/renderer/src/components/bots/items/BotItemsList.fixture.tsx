@@ -131,6 +131,40 @@ export const snoozed = defineFixture({
   }
 })
 
+const rankedItems = [
+  { number: 133, title: '02 🔴 Review the export menu copy', age: 9 * hour },
+  { number: 140, title: '05 Pick a name for the settings tab', age: 5 * min },
+  { number: 128, title: '01 🔴 Approve the release note before 5 PM', age: 26 * hour },
+  { number: 141, title: 'An item with no rank yet', age: min },
+  { number: 137, title: '13 Clean up stale worktrees', age: 3 * hour }
+].map(({ number, title, age }) =>
+  makeTestBotItem(number, {
+    title,
+    status: 'needs_you',
+    question: { eventId: `e${number}`, text: 'Which one?' },
+    lastActivityAt: now - age
+  })
+)
+
+// Needs you by rank, not by age: today's rows tinted with a bar, the unranked row last.
+export const needsYouRanked = defineFixture({
+  width: 340,
+  render: () => (
+    <div className="@container bg-sidebar p-1">
+      <BotItemsList
+        bot={bot}
+        groups={groupBotItems(rankedItems, 5, now, 'e10')}
+        seenEventId="e10"
+        closedTotal={0}
+        onMoreClosed={null}
+        staleDays={5}
+        now={now}
+        onOpen={() => {}}
+      />
+    </div>
+  )
+})
+
 const waitItems = [
   makeTestBotItem(52, {
     title: 'Pick the last line of the onboarding card',
