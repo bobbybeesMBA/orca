@@ -2648,21 +2648,27 @@ html.native-shell .app-layout {
   animation: none;
 }
 
-/* The worker chip's running dot grid: an opacity-only wave (compositor), each cell delayed by its diagonal. */
+/* A live run's label: five steps a second, so the pulse does not make the GPU present every refresh. */
+.native-chat-live-run-label {
+  animation-timing-function: steps(5, end);
+}
+
+/* The worker chip's running dot grid: an opacity-only wave (compositor), each cell delayed by its diagonal.
+   Stops sit on 1/15ths of the loop, so every cell's steps land on one shared 7.5 per second beat. */
 @keyframes worker-dock-dot-wave {
   0%,
-  60%,
+  53.3333%,
   100% {
     opacity: 0.3;
   }
-  25% {
+  26.6667% {
     opacity: 0.9;
   }
 }
 
 .worker-dock-dot-grid > * {
   opacity: 0.9;
-  animation: worker-dock-dot-wave 2s ease-in-out infinite both;
+  animation: worker-dock-dot-wave 2s steps(4, end) infinite both;
 }
 
 /* Offscreen, the cells drop the wave instead of pausing it, so the reveal re-anchors their phase. */
