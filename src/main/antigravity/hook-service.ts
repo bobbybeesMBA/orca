@@ -79,8 +79,12 @@ export class AntigravityHookService {
   }
 
   async refreshManagedScripts(): Promise<void> {
+    // Check first: the Windows runtime lookup hashes the app's files on the main thread.
+    if (!(await scriptStillExists(getManagedScriptPath()))) {
+      return
+    }
     const runtimePath = process.platform === 'win32' ? this.getWindowsRuntimePath() : undefined
-    if (process.platform === 'win32' && (await scriptStillExists(getManagedScriptPath()))) {
+    if (process.platform === 'win32') {
       await restoreManagedScript(
         getSharedManagedScriptPath('antigravity-hook-post.cjs'),
         WINDOWS_ANTIGRAVITY_JSON_POST_SCRIPT
